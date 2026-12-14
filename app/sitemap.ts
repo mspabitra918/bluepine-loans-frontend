@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
-import { routes, siteConfig } from "@/bluepine-loans/config/site";
-import { legalPages } from "@/bluepine-loans/data/legal";
+import { routes, siteConfig } from "@/config/site";
+import { legalPages } from "@/data/legal";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const paths = [
