@@ -23,3 +23,13 @@ lib/                    Helpers: loan math, currency formatting, metadata, cn()
 ```
 
 Brand colours live in `app/globals.css` under `@theme` (`brand-*` indigo, `accent-*` amber).
+
+## Apply & track
+
+- `/apply`: 5-step wizard (`components/apply/`). Validation in `components/apply/validation.ts` runs per step in the browser and on the whole payload in `POST /api/apply/submit`.
+- `/track-loan`: status lookup by application ID + email via `POST /api/track`.
+- Set `BACKEND_API_URL` to forward both to the real backend (see `lib/server/applications.ts`). Without it, an in-memory demo store is used. Demo lookup: ID `34343`, email `demo@bluepineloans.com`.
+
+## Legal pages
+
+Content lives in `data/legal.ts`. It's a draft: have counsel review it and fill in every `[BRACKETED]` placeholder before launch.
