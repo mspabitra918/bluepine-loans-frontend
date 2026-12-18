@@ -1,8 +1,8 @@
 // Server-only data access for loan applications.
 //
 // If BACKEND_API_URL is set, requests are forwarded to the real backend:
-//   POST {BACKEND_API_URL}/api/apply/submit         body: ApplicationFormData  → { applicationId }
-//   POST {BACKEND_API_URL}/api/applications/status  body: { applicationId, email } → ApplicationSummary | 404
+//   POST {BACKEND_API_URL}/api/apply/submit                 body: { data: ApplicationFormData } → { applicationId }
+//   GET  {BACKEND_API_URL}/api/application-status?id=&email=  → { application } | 404
 //
 // Otherwise an in-memory demo store is used (seeded with application 34343).
 // It resets on restart and isn't shared between server instances: never
@@ -103,8 +103,21 @@ async function backendPost(path: string, body: unknown) {
 
 export async function createApplication(data: ApplicationFormData): Promise<{ applicationId: string }> {
   if (BACKEND) {
-    const res = await backendPost("/api/apply/submit", data);
-    if (!res.ok) throw new BackendError(res.status, `Backend rejected application (${res.status})`);
+    // The backend's /api/apply/submit reads req.body.data (the sectioned
+    // ApplicationFormData), so wrap the payload rather than posting it raw.
+    const res = await backendPost("/api/apply/submit", { data });
+    if (!res.ok) {
+      // A 409 means a duplicate/ineligible applicant; surface its applicationId
+      // when present so the caller can still show something useful.
+      let message = `Backend rejected application (${res.status})`;
+      try {
+        const err = (await res.json()) as { error?: string };
+        if (err?.error) message = err.error;
+      } catch {
+        /* non-JSON error body */
+      }
+      throw new BackendError(res.status, message);
+    }
     const json = (await res.json()) as { applicationId: string | number };
     return { applicationId: String(json.applicationId) };
   }
@@ -125,16 +138,68 @@ export async function createApplication(data: ApplicationFormData): Promise<{ ap
   return { applicationId: record.applicationId };
 }
 
+// Maps the backend's loan-application status values onto the small set the
+// public track-loan page understands.
+function mapBackendStatus(raw: string | undefined | null): ApplicationStatus {
+  switch ((raw || "").toLowerCase()) {
+    case "funded":
+      return "funded";
+    case "declined":
+    case "declined_pb":
+    case "declined_hd":
+    case "rejected":
+      return "declined";
+    case "withdrawn":
+    case "cancelled":
+    case "canceled":
+      return "withdrawn";
+    case "bank_verification_pending":
+    case "bank_reverification":
+    case "request_a_call":
+      return "verification";
+    case "bank_verification_completed":
+      return "approved";
+    default:
+      return "under_review";
+  }
+}
+
+interface BackendStatusApplication {
+  id: string;
+  first_name: string;
+  loan_amount: number | string;
+  loan_term: number | string;
+  loan_purpose: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+}
+
 /** Returns null when the ID doesn't exist or the email doesn't match. */
 export async function findApplication(
   applicationId: string,
   email: string,
 ): Promise<ApplicationSummary | null> {
   if (BACKEND) {
-    const res = await backendPost("/api/applications/status", { applicationId, email });
+    const qs = new URLSearchParams({ id: applicationId, email });
+    const res = await fetch(`${BACKEND}/api/application-status?${qs.toString()}`, {
+      cache: "no-store",
+    });
     if (res.status === 404) return null;
     if (!res.ok) throw new BackendError(res.status, `Status lookup failed (${res.status})`);
-    return (await res.json()) as ApplicationSummary;
+    const json = (await res.json()) as { application?: BackendStatusApplication };
+    const a = json.application;
+    if (!a) return null;
+    return {
+      applicationId: String(a.id),
+      firstName: a.first_name,
+      amount: Number(a.loan_amount) || 0,
+      loanTerm: Number(a.loan_term) || 0,
+      purpose: a.loan_purpose,
+      status: mapBackendStatus(a.status),
+      submittedAt: a.created_at,
+      updatedAt: a.updated_at,
+    };
   }
 
   const record = store.get(applicationId);
