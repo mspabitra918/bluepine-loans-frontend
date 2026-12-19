@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Check, Loader2, Search, XCircle } from "lucide-react";
+import { Check, FileSearch, Loader2, Search, XCircle } from "lucide-react";
 import { Button, ButtonLink, InputField } from "@/components/ui";
 import { LOAN_PURPOSES, LOAN_TERMS, labelOf } from "@/components/apply/options";
 import { routes, siteConfig } from "@/config/site";
@@ -79,9 +79,16 @@ export function TrackLoanForm({ initialId = "" }: { initialId?: string }) {
         noValidate
         className="rounded-3xl border border-line bg-white p-6 shadow-xl shadow-brand-900/5 sm:p-8"
       >
-        <h2 className="text-xl font-bold text-ink">Find your application</h2>
-        <p className="mt-1 text-sm text-body">Use the application ID from your confirmation email.</p>
-        <div className="mt-6 grid gap-5 sm:grid-cols-[1fr_1.4fr]">
+        <div className="flex items-center gap-3.5">
+          <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-700 ring-1 ring-brand-100">
+            <FileSearch className="size-5" aria-hidden />
+          </span>
+          <div>
+            <h2 className="text-xl font-bold text-ink">Find your application</h2>
+            <p className="mt-0.5 text-sm text-body">Use the application ID from your confirmation email.</p>
+          </div>
+        </div>
+        <div className="mt-7 grid gap-5 sm:grid-cols-[1fr_1.4fr]">
           <InputField
             label="Application ID"
             name="applicationId"
@@ -150,7 +157,10 @@ function StatusCard({ app, cardRef }: { app: ApplicationSummary; cardRef: React.
           <p className="text-sm text-muted">Application #{app.applicationId}</p>
           <h2 className="mt-1 text-2xl font-bold text-ink">Hi {app.firstName}, here’s your status</h2>
         </div>
-        <span className={cn("rounded-full px-3 py-1 text-sm font-semibold ring-1", toneStyles[info.tone])}>{info.label}</span>
+        <span className={cn("inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1", toneStyles[info.tone])}>
+          <span className="size-1.5 rounded-full bg-current" aria-hidden />
+          {info.label}
+        </span>
       </div>
 
       <p className="mt-4 text-body">{info.message}</p>
@@ -188,22 +198,22 @@ function StatusCard({ app, cardRef }: { app: ApplicationSummary; cardRef: React.
         </ol>
       )}
 
-      <dl className="mt-8 grid gap-4 rounded-2xl bg-wash p-5 text-sm sm:grid-cols-2 lg:grid-cols-4">
-        <div>
-          <dt className="text-muted">Amount requested</dt>
-          <dd className="font-semibold text-ink">{formatCurrency(app.amount, true)}</dd>
+      <dl className="mt-8 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-xl border border-line bg-wash/60 p-4">
+          <dt className="text-xs uppercase tracking-wide text-muted">Amount requested</dt>
+          <dd className="mt-1 text-base font-semibold text-ink">{formatCurrency(app.amount, true)}</dd>
         </div>
-        <div>
-          <dt className="text-muted">Term</dt>
-          <dd className="font-semibold text-ink">{labelOf(LOAN_TERMS, app.loanTerm)}</dd>
+        <div className="rounded-xl border border-line bg-wash/60 p-4">
+          <dt className="text-xs uppercase tracking-wide text-muted">Term</dt>
+          <dd className="mt-1 text-base font-semibold text-ink">{labelOf(LOAN_TERMS, app.loanTerm)}</dd>
         </div>
-        <div>
-          <dt className="text-muted">Purpose</dt>
-          <dd className="font-semibold text-ink">{labelOf(LOAN_PURPOSES, app.purpose)}</dd>
+        <div className="rounded-xl border border-line bg-wash/60 p-4">
+          <dt className="text-xs uppercase tracking-wide text-muted">Purpose</dt>
+          <dd className="mt-1 text-base font-semibold text-ink">{labelOf(LOAN_PURPOSES, app.purpose)}</dd>
         </div>
-        <div>
-          <dt className="text-muted">Submitted</dt>
-          <dd className="font-semibold text-ink">{dateTime(app.submittedAt)}</dd>
+        <div className="rounded-xl border border-line bg-wash/60 p-4">
+          <dt className="text-xs uppercase tracking-wide text-muted">Submitted</dt>
+          <dd className="mt-1 text-base font-semibold text-ink">{dateTime(app.submittedAt)}</dd>
         </div>
       </dl>
       <p className="mt-3 text-xs text-muted">Last updated {dateTime(app.updatedAt)}</p>

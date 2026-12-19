@@ -14,7 +14,8 @@ const controlState = (error?: string) =>
 // click before hydration would otherwise natively submit the values.
 
 const describedBy = (id: string, error?: string, hint?: string) =>
-  [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(" ") || undefined;
+  [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(" ") ||
+  undefined;
 
 type WrapperProps = {
   id: string;
@@ -26,12 +27,22 @@ type WrapperProps = {
   children: React.ReactNode;
 };
 
-export function Field({ id, label, hint, error, optional, className, children }: WrapperProps) {
+export function Field({
+  id,
+  label,
+  hint,
+  error,
+  optional,
+  className,
+  children,
+}: WrapperProps) {
   return (
     <div className={className}>
       <label htmlFor={id} className="text-sm font-medium text-ink">
         {label}
-        {optional && <span className="font-normal text-muted"> (optional)</span>}
+        {optional && (
+          <span className="font-normal text-muted"> (optional)</span>
+        )}
       </label>
       {children}
       {hint && !error && (
@@ -63,14 +74,34 @@ type BaseProps = {
 };
 
 type TextProps = BaseProps &
-  Omit<React.InputHTMLAttributes<HTMLInputElement>, "id" | "value" | "onChange" | "className"> & {
+  Omit<
+    React.InputHTMLAttributes<HTMLInputElement>,
+    "id" | "value" | "onChange" | "className"
+  > & {
     value: string;
     onChange: (value: string) => void;
   };
 
-export function TextInput({ id, label, hint, error, optional, className, value, onChange, ...rest }: TextProps) {
+export function TextInput({
+  id,
+  label,
+  hint,
+  error,
+  optional,
+  className,
+  value,
+  onChange,
+  ...rest
+}: TextProps) {
   return (
-    <Field id={id} label={label} hint={hint} error={error} optional={optional} className={className}>
+    <Field
+      id={id}
+      label={label}
+      hint={hint}
+      error={error}
+      optional={optional}
+      className={className}
+    >
       <input
         id={id}
         value={value}
@@ -84,11 +115,45 @@ export function TextInput({ id, label, hint, error, optional, className, value, 
   );
 }
 
+export function PasswordInput(props: Omit<TextProps, "type">) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="relative">
+      <TextInput
+        {...props}
+        type={visible ? "text" : "password"}
+        className="pr-12"
+      />
+      <button
+        type="button"
+        onClick={() => setVisible(!visible)}
+        aria-label={visible ? "Hide" : "Show"}
+        className="absolute right-0 top-0 h-full px-4 text-gray-500 hover:text-ink"
+      >
+        {visible ? (
+          <EyeOff className="w-4 h-4" strokeWidth={1.5} />
+        ) : (
+          <Eye className="w-4 h-4" strokeWidth={1.5} />
+        )}
+      </button>
+    </div>
+  );
+}
+
 /** Formats a digit string for display, e.g. phone "(555) 555-0199". */
 const formatters = {
   phone: (d: string) =>
-    d.length < 4 ? d : d.length < 7 ? `(${d.slice(0, 3)}) ${d.slice(3)}` : `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`,
-  ssn: (d: string) => (d.length < 4 ? d : d.length < 6 ? `${d.slice(0, 3)}-${d.slice(3)}` : `${d.slice(0, 3)}-${d.slice(3, 5)}-${d.slice(5)}`),
+    d.length < 4
+      ? d
+      : d.length < 7
+        ? `(${d.slice(0, 3)}) ${d.slice(3)}`
+        : `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`,
+  ssn: (d: string) =>
+    d.length < 4
+      ? d
+      : d.length < 6
+        ? `${d.slice(0, 3)}-${d.slice(3)}`
+        : `${d.slice(0, 3)}-${d.slice(3, 5)}-${d.slice(5)}`,
   plain: (d: string) => d,
 };
 
@@ -121,14 +186,23 @@ export function DigitsInput({
   const masked = sensitive && !shown;
 
   return (
-    <Field id={id} label={label} hint={hint} error={error} optional={optional} className={className}>
+    <Field
+      id={id}
+      label={label}
+      hint={hint}
+      error={error}
+      optional={optional}
+      className={className}
+    >
       <div className="relative">
         <input
           id={id}
           type={masked ? "password" : type}
           inputMode="numeric"
           value={formatters[format](value)}
-          onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, maxDigits))}
+          onChange={(e) =>
+            onChange(e.target.value.replace(/\D/g, "").slice(0, maxDigits))
+          }
           aria-invalid={!!error}
           aria-describedby={describedBy(id, error, hint)}
           className={cn(control, controlState(error), sensitive && "pr-12")}
@@ -157,9 +231,27 @@ type NumberProps = Omit<TextProps, "value" | "onChange" | "type"> & {
 };
 
 /** Number input where NaN means "empty". */
-export function NumberInput({ id, label, hint, error, optional, className, value, onChange, prefix, ...rest }: NumberProps) {
+export function NumberInput({
+  id,
+  label,
+  hint,
+  error,
+  optional,
+  className,
+  value,
+  onChange,
+  prefix,
+  ...rest
+}: NumberProps) {
   return (
-    <Field id={id} label={label} hint={hint} error={error} optional={optional} className={className}>
+    <Field
+      id={id}
+      label={label}
+      hint={hint}
+      error={error}
+      optional={optional}
+      className={className}
+    >
       <div className="relative">
         {prefix && (
           <span className="pointer-events-none absolute inset-y-0 left-0 mt-1.5 flex items-center pl-4 text-muted">
@@ -171,7 +263,9 @@ export function NumberInput({ id, label, hint, error, optional, className, value
           type="number"
           inputMode="numeric"
           value={Number.isNaN(value) ? "" : value}
-          onChange={(e) => onChange(e.target.value === "" ? NaN : Number(e.target.value))}
+          onChange={(e) =>
+            onChange(e.target.value === "" ? NaN : Number(e.target.value))
+          }
           onWheel={(e) => e.currentTarget.blur()}
           aria-invalid={!!error}
           aria-describedby={describedBy(id, error, hint)}
@@ -205,7 +299,14 @@ export function SelectInput<V extends string | number>({
   autoComplete,
 }: SelectProps<V>) {
   return (
-    <Field id={id} label={label} hint={hint} error={error} optional={optional} className={className}>
+    <Field
+      id={id}
+      label={label}
+      hint={hint}
+      error={error}
+      optional={optional}
+      className={className}
+    >
       <select
         id={id}
         value={String(value)}
@@ -216,7 +317,11 @@ export function SelectInput<V extends string | number>({
         }}
         aria-invalid={!!error}
         aria-describedby={describedBy(id, error, hint)}
-        className={cn(control, controlState(error), value === "" && "text-muted")}
+        className={cn(
+          control,
+          controlState(error),
+          value === "" && "text-muted",
+        )}
       >
         <option value="" disabled>
           {placeholder}
@@ -255,9 +360,17 @@ export function ChoiceGroup<V extends string | number | boolean>({
   columns = 2,
   className,
 }: ChoiceProps<V>) {
-  const cols = { 2: "grid-cols-2", 3: "grid-cols-2 sm:grid-cols-3", 4: "grid-cols-2 sm:grid-cols-4" }[columns];
+  const cols = {
+    2: "grid-cols-2",
+    3: "grid-cols-2 sm:grid-cols-3",
+    4: "grid-cols-2 sm:grid-cols-4",
+  }[columns];
   return (
-    <fieldset className={className} aria-describedby={describedBy(id, error, hint)} data-invalid={error ? "" : undefined}>
+    <fieldset
+      className={className}
+      aria-describedby={describedBy(id, error, hint)}
+      data-invalid={error ? "" : undefined}
+    >
       <legend className="text-sm font-medium text-ink">{label}</legend>
       <div className={cn("mt-1.5 grid gap-2", cols)}>
         {options.map((o) => {
@@ -282,7 +395,9 @@ export function ChoiceGroup<V extends string | number | boolean>({
                 onChange={() => onChange(o.value)}
               />
               <span className="font-semibold">{o.label}</span>
-              {o.hint && <span className="mt-0.5 text-xs text-muted">{o.hint}</span>}
+              {o.hint && (
+                <span className="mt-0.5 text-xs text-muted">{o.hint}</span>
+              )}
             </label>
           );
         })}
@@ -305,14 +420,24 @@ type CheckboxProps = {
   children: React.ReactNode;
 };
 
-export function Checkbox({ id, checked, onChange, error, children }: CheckboxProps) {
+export function Checkbox({
+  id,
+  checked,
+  onChange,
+  error,
+  children,
+}: CheckboxProps) {
   return (
     <div>
       <label
         htmlFor={id}
         className={cn(
           "flex cursor-pointer gap-3 rounded-xl border p-4 text-sm leading-relaxed text-body",
-          error ? "border-red-400 bg-red-50/40" : checked ? "border-brand-200 bg-brand-50/60" : "border-line bg-white",
+          error
+            ? "border-red-400 bg-red-50/40"
+            : checked
+              ? "border-brand-200 bg-brand-50/60"
+              : "border-line bg-white",
         )}
       >
         <input
